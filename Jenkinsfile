@@ -1,14 +1,6 @@
 pipeline {
     agent any
 
-    parameters {
-        choice(
-            name: 'BRANCH_NAME',
-            choices: ['dev', 'beta', 'production'],
-            description: 'Select branch to deploy'
-        )
-    }
-
     environment {
         IMAGE_NAME = "aayatwebtech"
     }
@@ -19,25 +11,33 @@ pipeline {
             steps {
                 script {
 
-                    if (params.BRANCH_NAME == 'dev') {
+                    if (env.JOB_NAME == 'aayatwebtech-dev') {
+                        env.BRANCH_NAME = "dev"
                         env.CONTAINER_NAME = "aayatwebtech-dev"
                         env.PORT = "3001"
                         env.DOMAIN = "dev.aayatwebtech.com"
                     }
-                    else if (params.BRANCH_NAME == 'beta') {
+                    else if (env.JOB_NAME == 'aayatwebtech-beta') {
+                        env.BRANCH_NAME = "beta"
                         env.CONTAINER_NAME = "aayatwebtech-beta"
                         env.PORT = "3002"
                         env.DOMAIN = "beta.aayatwebtech.com"
                     }
-                    else if (params.BRANCH_NAME == 'production') {
+                    else if (env.JOB_NAME == 'aayatwebtech-production') {
+                        env.BRANCH_NAME = "production"
                         env.CONTAINER_NAME = "aayatwebtech-prod"
                         env.PORT = "3000"
                         env.DOMAIN = "aayatwebtech.com"
                     }
+                    else {
+                        error("Unknown Jenkins Job: ${env.JOB_NAME}")
+                    }
 
-                    echo "Branch: ${params.BRANCH_NAME}"
+                    echo "Job Name: ${env.JOB_NAME}"
+                    echo "Branch: ${env.BRANCH_NAME}"
                     echo "Container: ${env.CONTAINER_NAME}"
                     echo "Port: ${env.PORT}"
+                    echo "Domain: ${env.DOMAIN}"
                 }
             }
         }
@@ -45,7 +45,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git(
-                    branch: params.BRANCH_NAME,
+                    branch: env.BRANCH_NAME,
                     url: 'https://github.com/avnishtomar/aayatwebtech-website.git'
                 )
             }
@@ -55,7 +55,7 @@ pipeline {
             steps {
                 sh """
                     docker build \
-                    -t ${IMAGE_NAME}:${params.BRANCH_NAME} .
+                    -t ${IMAGE_NAME}:${env.BRANCH_NAME} .
                 """
             }
         }
@@ -70,8 +70,8 @@ pipeline {
                       --name ${CONTAINER_NAME} \
                       --restart unless-stopped \
                       -p ${PORT}:3000 \
-                      -e NODE_ENV=${params.BRANCH_NAME} \
-                      ${IMAGE_NAME}:${params.BRANCH_NAME}
+                      -e NODE_ENV=${env.BRANCH_NAME} \
+                      ${IMAGE_NAME}:${env.BRANCH_NAME}
                 """
             }
         }
@@ -85,11 +85,11 @@ pipeline {
 
     post {
         success {
-            echo "Deployment successful on ${DOMAIN}"
+            echo "Deployment successful on ${env.DOMAIN}"
         }
 
         failure {
-            echo "Deployment failed for ${params.BRANCH_NAME}"
+            echo "Deployment failed for ${env.JOB_NAME}"
         }
     }
 }
