@@ -32,7 +32,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git branch: env.BRANCH_NAME,
-                    url: 'https://github.com/YOUR_USERNAME/aayatwebtech.git'
+                    url: 'https://github.com/avnishtomar/aayatwebtech-website.git'
             }
         }
 
