@@ -3,6 +3,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "aayatwebtech"
+        DOCKER_NETWORK = "aayat-network"
     }
 
     stages {
@@ -14,19 +15,16 @@ pipeline {
                     if (env.JOB_NAME == 'aayatwebtech-dev') {
                         env.BRANCH_NAME = "dev"
                         env.CONTAINER_NAME = "aayatwebtech-dev"
-                        env.PORT = "3001"
                         env.DOMAIN = "dev.aayatwebtech.com"
                     }
                     else if (env.JOB_NAME == 'aayatwebtech-beta') {
                         env.BRANCH_NAME = "beta"
                         env.CONTAINER_NAME = "aayatwebtech-beta"
-                        env.PORT = "3002"
                         env.DOMAIN = "beta.aayatwebtech.com"
                     }
                     else if (env.JOB_NAME == 'aayatwebtech-production') {
                         env.BRANCH_NAME = "production"
                         env.CONTAINER_NAME = "aayatwebtech-prod"
-                        env.PORT = "3000"
                         env.DOMAIN = "aayatwebtech.com"
                     }
                     else {
@@ -36,7 +34,6 @@ pipeline {
                     echo "Job Name: ${env.JOB_NAME}"
                     echo "Branch: ${env.BRANCH_NAME}"
                     echo "Container: ${env.CONTAINER_NAME}"
-                    echo "Port: ${env.PORT}"
                     echo "Domain: ${env.DOMAIN}"
                 }
             }
@@ -68,8 +65,8 @@ pipeline {
 
                     docker run -d \
                       --name ${CONTAINER_NAME} \
+                      --network ${DOCKER_NETWORK} \
                       --restart unless-stopped \
-                      -p ${PORT}:3000 \
                       -e NODE_ENV=${env.BRANCH_NAME} \
                       ${IMAGE_NAME}:${env.BRANCH_NAME}
                 """
